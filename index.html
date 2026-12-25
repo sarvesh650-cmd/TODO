@@ -2,18 +2,42 @@
 <input id="box">
 <button onclick="addTask()">Add</button>
 <ul id="list"></ul>
+
 <script>
-  function addTask() {
-   const box = document.getElementById("box");
-const item = document.createElement("li");
-item.textContent = box.value;
-const del = document.createElement("button");
-del.textContent = "Delete";
-del.onclick = function () {
-  item.remove();
-};
-item.appendChild(del);
-document.getElementById("list").appendChild(item);
-box.value = "";
+  let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+  function showTasks() {
+    const list = document.getElementById("list");
+    list.innerHTML = "";
+
+    tasks.forEach(function (task, number) {
+      const item = document.createElement("li");
+      item.textContent = task;
+
+      const del = document.createElement("button");
+      del.textContent = "Delete";
+      del.onclick = function () {
+        tasks.splice(number, 1);
+        saveTasks();
+      };
+
+      item.appendChild(del);
+      list.appendChild(item);
+    });
   }
+
+  function saveTasks() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+    showTasks();
+  }
+
+  function addTask() {
+    const box = document.getElementById("box");
+    if (box.value === "") return;
+    tasks.push(box.value);
+    box.value = "";
+    saveTasks();
+  }
+
+  showTasks();
 </script>
