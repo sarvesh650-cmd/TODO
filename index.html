@@ -7,6 +7,12 @@
    const box = document.getElementById("box");
 const item = document.createElement("li");
 item.textContent = box.value;
+const del = document.createElement("button");
+del.textContent = "Delete";
+del.onclick = function () {
+  item.remove();
+};
+item.appendChild(del);
 document.getElementById("list").appendChild(item);
 box.value = "";
   }
