@@ -137,6 +137,17 @@
         tasks.splice(number, 1);
         saveTasks();
       };
+      if (task.due && !task.done) {
+  const cal = document.createElement("button");
+  cal.textContent = "Remind me";
+  cal.onclick = function () {
+    const time = new Date(task.due).toISOString().replace(/[-:]|\.\d{3}/g, "");
+    window.open("https://calendar.google.com/calendar/render?action=TEMPLATE" +
+      "&text=" + encodeURIComponent(task.text) +
+      "&dates=" + time + "/" + time);
+  };
+  info.appendChild(cal);
+}
 
       item.append(info, check, del);
       list.appendChild(item);
