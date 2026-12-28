@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My To-Do List</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
 
 <style>
@@ -19,8 +20,12 @@
        padding: 10px; margin-bottom: 8px; border-radius: 8px; }
   .info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .info small { display: block; color: #64748b; }
-  .info .soon { color: #c2410c; font-weight: 600; }
-  .info .late { color: #dc2626; font-weight: 600; }
+  .info .status { width: fit-content; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+  .info .green { background: #15803d; color: white; }
+  .info .yellow { background: #fbbf24; color: #1e293b; }
+  .info .orange { background: #f97316; color: #1e293b; }
+  .info .red { background: #dc2626; color: white; }
+  .info .late { background: #7f1d1d; color: white; }
   li input { width: 18px; height: 18px; accent-color: #16a34a; }
 </style>
 
@@ -55,12 +60,15 @@
   $("box").onkeydown = (e) => { if (e.key === "Enter") addTask(); };
 
   function getStatus(task) {
-    if (task.done || !task.due) return { level: 0, text: "" };
+    if (task.done || !task.due) return { level: 0, color: "", text: "" };
     const mins = Math.ceil((new Date(task.due) - new Date()) / 60000);
-    if (mins <= 0) return { level: 2, text: "Not finished on time" };
+    if (mins <= 0) return { level: 5, color: "late", text: "Not finished on time" };
     const d = Math.floor(mins / 1440), h = Math.floor(mins % 1440 / 60), m = mins % 60;
     const left = d ? d + "d " + h + "h" : h ? h + "h " + m + "m" : m + "m";
-    return { level: mins <= 1440 ? 1 : 0, text: left + " left to finish" };
+    // [upper limit in minutes, warning level, colour]
+    const [, level, color] = [[180, 4, "red"], [360, 3, "orange"], [720, 2, "yellow"],
+      [1440, 1, "green"], [Infinity, 0, "green"]].find(([limit]) => mins <= limit);
+    return { level, color, text: left + " left to finish" };
   }
 
   function make(tag, text, parent) {
@@ -86,7 +94,7 @@
         make("small", "Due: " + new Date(task.due).toLocaleString("en-IN",
           { weekday: "short", day: "numeric", month: "short", year: "numeric",
             hour: "numeric", minute: "2-digit" }), info);
-        make("small", status.text, info).className = ["", "soon", "late"][status.level];
+        if (status.text) make("small", status.text, info).className = "status " + status.color;
       }
       if (task.due && !task.done) {
         make("button", "Remind me", info).onclick = () => {
