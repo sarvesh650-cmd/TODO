@@ -1,50 +1,64 @@
+<!DOCTYPE html>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <style>
+  * { box-sizing: border-box; }
   body {
     font-family: Arial, sans-serif;
-    background: #f0f4f8;
-    color: #e90707;
-    max-width: 400px;
-    margin: 40px auto;
-    padding: 0 16px;
+    color: #222;
+    margin: 0;
+    padding: 40px 16px;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
   }
-  input {
-    padding: 8px;
-    width: 70%;
+  .card {
+    background: white;
+    max-width: 420px;
+    margin: auto;
+    padding: 24px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
   }
+  h1 { text-align: center; margin-top: 0; }
+  .row { display: flex; gap: 8px; }
+  #box { flex: 1; min-width: 0; padding: 10px; }
   button {
     padding: 8px 12px;
-    background: green;
+    background: #4f46e5;
     color: white;
     border: none;
     border-radius: 6px;
     cursor: pointer;
   }
-  ul {
-    padding: 0;
-    list-style: none;
-  }
+  ul { padding: 0; list-style: none; }
   li {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    background: white;
+    gap: 12px;
+    background: #f1f5f9;
     padding: 10px;
     margin-bottom: 8px;
-    border-radius: 6px;
+    border-radius: 8px;
   }
+  li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  li input { width: 18px; height: 18px; }
 </style>
-<h1>My To-Do List</h1>
-<input id="box">
-<button onclick="addTask()">Add</button>
-<ul id="list"></ul>
 
+<div class="card">
+  <h1>My To-Do List</h1>
+  <div class="row">
+    <input id="box" placeholder="New task">
+    <button onclick="addTask()">Add</button>
+  </div>
+  <ul id="list"></ul>
+</div>
 
 <script>
   let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
   tasks = tasks.map(function (t) {
-  return typeof t === "string" ? { text: t, done: false } : t;
-});
+    return typeof t === "string" ? { text: t, done: false } : t;
+  });
 
   function showTasks() {
     const list = document.getElementById("list");
@@ -52,15 +66,18 @@
 
     tasks.forEach(function (task, number) {
       const item = document.createElement("li");
+
       const words = document.createElement("span");
-words.textContent = task.text;
-words.style.cursor = "pointer";
-if (task.done) words.style.textDecoration = "line-through";
-words.onclick = function () {
-  task.done = !task.done;
-  saveTasks();
-};
-item.appendChild(words);
+      words.textContent = task.text;
+      if (task.done) words.style.textDecoration = "line-through";
+
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.checked = task.done;
+      check.onchange = function () {
+        task.done = check.checked;
+        saveTasks();
+      };
 
       const del = document.createElement("button");
       del.textContent = "Delete";
@@ -69,7 +86,7 @@ item.appendChild(words);
         saveTasks();
       };
 
-      item.appendChild(del);
+      item.append(words, check, del);
       list.appendChild(item);
     });
   }
@@ -87,10 +104,9 @@ item.appendChild(words);
     saveTasks();
   }
 
-  showTasks();
   document.getElementById("box").addEventListener("keydown", function (event) {
-  if (event.key === "Enter") {
-    addTask();
-  }
-});
+    if (event.key === "Enter") addTask();
+  });
+
+  showTasks();
 </script>
