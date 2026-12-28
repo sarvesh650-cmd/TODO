@@ -1,35 +1,35 @@
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
 <!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
 
 <style>
   * { box-sizing: border-box; }
   body {
-    font-family: Arial, sans-serif;
-    color: #222;
     margin: 0;
     padding: 40px 16px;
     min-height: 100vh;
     background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #1e293b;
   }
+  body, input, button { font-family: "Poppins", Arial, sans-serif; }
   .card {
     background: white;
-    max-width: 420px;
+    max-width: 440px;
     margin: auto;
     padding: 24px;
     border-radius: 16px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
   }
-  h1 { text-align: center; margin-top: 0; }
-  .row { display: flex; gap: 8px; }
-  #box { flex: 1; min-width: 0; padding: 10px; }
+  h1 { text-align: center; margin-top: 0; color: #312e81; }
+  #box, #due { width: 100%; padding: 10px; margin-bottom: 8px; }
   button {
     padding: 8px 12px;
     background: #4f46e5;
     color: white;
     border: none;
     border-radius: 6px;
+    font-weight: 600;
     cursor: pointer;
   }
   ul { padding: 0; list-style: none; }
@@ -42,31 +42,19 @@
     margin-bottom: 8px;
     border-radius: 8px;
   }
-  li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  li input { width: 18px; height: 18px; }
-  body, input, button {
-  font-family: "Poppins", Arial, sans-serif;
-}
-h1 {
-  font-weight: 600;
-  font-size: 28px;
-  color: #312e81;
-  letter-spacing: 0.5px;
-}
-li span {
-  font-size: 16px;
-  color: #1e293b;
-}
-button { font-weight: 600; }
-li input { accent-color: #16a34a; }
+  .info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .info small { display: block; color: #64748b; }
+  .info .soon { color: #c2410c; font-weight: 600; }
+  .info .late { color: #dc2626; font-weight: 600; }
+  li input { width: 18px; height: 18px; accent-color: #16a34a; }
 </style>
 
 <div class="card">
   <h1>My To-Do List</h1>
-  <div class="row">
-    <input id="box" placeholder="New task">
-    <button onclick="addTask()">Add</button>
-  </div>
+  <input id="box" placeholder="Task name">
+  <label for="due">Finish before:</label>
+  <input id="due" type="datetime-local">
+  <button onclick="addTask()">Add task</button>
   <ul id="list"></ul>
 </div>
 
@@ -75,17 +63,65 @@ li input { accent-color: #16a34a; }
   tasks = tasks.map(function (t) {
     return typeof t === "string" ? { text: t, done: false } : t;
   });
+  const warned = {};
+
+  function plural(n, word) {
+    return n + " " + word + (n === 1 ? "" : "s");
+  }
+
+  function getStatus(task) {
+    if (task.done || !task.due) return { level: 0, message: "" };
+    const ms = new Date(task.due) - new Date();
+    if (ms <= 0) return { level: 2, message: "Not finished on time" };
+
+    const mins = Math.ceil(ms / 60000);
+    const days = Math.floor(mins / 1440);
+    const hours = Math.floor((mins % 1440) / 60);
+    let left;
+    if (days > 0) left = plural(days, "day") + " " + plural(hours, "hour");
+    else if (hours > 0) left = plural(hours, "hour") + " " + plural(mins % 60, "minute");
+    else left = plural(mins, "minute");
+
+    return { level: mins <= 1440 ? 1 : 0, message: left + " left to finish" };
+  }
+
+  function addLine(parent, text, style) {
+    const line = document.createElement("small");
+    line.textContent = text;
+    line.className = style;
+    parent.appendChild(line);
+  }
 
   function showTasks() {
     const list = document.getElementById("list");
     list.innerHTML = "";
+    const popups = [];
 
     tasks.forEach(function (task, number) {
       const item = document.createElement("li");
+      const info = document.createElement("div");
+      info.className = "info";
 
       const words = document.createElement("span");
       words.textContent = task.text;
       if (task.done) words.style.textDecoration = "line-through";
+      info.appendChild(words);
+
+      const status = getStatus(task);
+      if (task.due) {
+        addLine(info, "Due: " + new Date(task.due).toLocaleString("en-IN", {
+          weekday: "short", day: "numeric", month: "short",
+          year: "numeric", hour: "numeric", minute: "2-digit"
+        }), "");
+        const styles = ["", "soon", "late"];
+        if (status.message) addLine(info, status.message, styles[status.level]);
+      }
+
+      const key = task.text + task.due;
+      if (status.level > (warned[key] || 0)) {
+        popups.push(task.text + ": " + status.message);
+        warned[key] = status.level;
+      }
 
       const check = document.createElement("input");
       check.type = "checkbox";
@@ -102,9 +138,13 @@ li input { accent-color: #16a34a; }
         saveTasks();
       };
 
-      item.append(words, check, del);
+      item.append(info, check, del);
       list.appendChild(item);
     });
+
+    if (popups.length > 0) {
+      setTimeout(function () { alert(popups.join("\n")); }, 100);
+    }
   }
 
   function saveTasks() {
@@ -114,9 +154,11 @@ li input { accent-color: #16a34a; }
 
   function addTask() {
     const box = document.getElementById("box");
+    const due = document.getElementById("due");
     if (box.value === "") return;
-    tasks.push({ text: box.value, done: false });
+    tasks.push({ text: box.value, due: due.value, done: false });
     box.value = "";
+    due.value = "";
     saveTasks();
   }
 
@@ -125,4 +167,5 @@ li input { accent-color: #16a34a; }
   });
 
   showTasks();
+  setInterval(showTasks, 60000); // check again every minute
 </script>
