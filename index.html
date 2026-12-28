@@ -5,43 +5,18 @@
 
 <style>
   * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    padding: 40px 16px;
-    min-height: 100vh;
-    background: linear-gradient(135deg, #6366f1, #ec4899);
-    color: #1e293b;
-  }
+  body { margin: 0; padding: 40px 16px; min-height: 100vh; color: #1e293b;
+         background: linear-gradient(135deg, #6366f1, #ec4899); }
   body, input, button { font-family: "Poppins", Arial, sans-serif; }
-  .card {
-    background: white;
-    max-width: 440px;
-    margin: auto;
-    padding: 24px;
-    border-radius: 16px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-  }
+  .card { background: white; max-width: 440px; margin: auto; padding: 24px;
+          border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
   h1 { text-align: center; margin-top: 0; color: #312e81; }
-  #box, #due { width: 100%; padding: 10px; margin-bottom: 8px; }
-  button {
-    padding: 8px 12px;
-    background: #4f46e5;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    font-weight: 600;
-    cursor: pointer;
-  }
+  input:not([type=checkbox]) { width: 100%; padding: 10px; margin-bottom: 8px; }
+  button { padding: 8px 12px; margin: 2px 0; background: #4f46e5; color: white;
+           border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
   ul { padding: 0; list-style: none; }
-  li {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: #f1f5f9;
-    padding: 10px;
-    margin-bottom: 8px;
-    border-radius: 8px;
-  }
+  li { display: flex; align-items: center; gap: 12px; background: #f1f5f9;
+       padding: 10px; margin-bottom: 8px; border-radius: 8px; }
   .info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .info small { display: block; color: #64748b; }
   .info .soon { color: #c2410c; font-weight: 600; }
@@ -54,109 +29,15 @@
   <input id="box" placeholder="Task name">
   <label for="due">Finish before:</label>
   <input id="due" type="datetime-local">
-  <button onclick="addTask()">Add task</button>
+  <button id="add">Add task</button>
   <ul id="list"></ul>
 </div>
 
 <script>
-  let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
-  tasks = tasks.map(function (t) {
-    return typeof t === "string" ? { text: t, done: false } : t;
-  });
+  const $ = (id) => document.getElementById(id);
   const warned = {};
-
-  function plural(n, word) {
-    return n + " " + word + (n === 1 ? "" : "s");
-  }
-
-  function getStatus(task) {
-    if (task.done || !task.due) return { level: 0, message: "" };
-    const ms = new Date(task.due) - new Date();
-    if (ms <= 0) return { level: 2, message: "Not finished on time" };
-
-    const mins = Math.ceil(ms / 60000);
-    const days = Math.floor(mins / 1440);
-    const hours = Math.floor((mins % 1440) / 60);
-    let left;
-    if (days > 0) left = plural(days, "day") + " " + plural(hours, "hour");
-    else if (hours > 0) left = plural(hours, "hour") + " " + plural(mins % 60, "minute");
-    else left = plural(mins, "minute");
-
-    return { level: mins <= 1440 ? 1 : 0, message: left + " left to finish" };
-  }
-
-  function addLine(parent, text, style) {
-    const line = document.createElement("small");
-    line.textContent = text;
-    line.className = style;
-    parent.appendChild(line);
-  }
-
-  function showTasks() {
-    const list = document.getElementById("list");
-    list.innerHTML = "";
-    const popups = [];
-
-    tasks.forEach(function (task, number) {
-      const item = document.createElement("li");
-      const info = document.createElement("div");
-      info.className = "info";
-
-      const words = document.createElement("span");
-      words.textContent = task.text;
-      if (task.done) words.style.textDecoration = "line-through";
-      info.appendChild(words);
-
-      const status = getStatus(task);
-      if (task.due) {
-        addLine(info, "Due: " + new Date(task.due).toLocaleString("en-IN", {
-          weekday: "short", day: "numeric", month: "short",
-          year: "numeric", hour: "numeric", minute: "2-digit"
-        }), "");
-        const styles = ["", "soon", "late"];
-        if (status.message) addLine(info, status.message, styles[status.level]);
-      }
-
-      const key = task.text + task.due;
-      if (status.level > (warned[key] || 0)) {
-        popups.push(task.text + ": " + status.message);
-        warned[key] = status.level;
-      }
-
-      const check = document.createElement("input");
-      check.type = "checkbox";
-      check.checked = task.done;
-      check.onchange = function () {
-        task.done = check.checked;
-        saveTasks();
-      };
-
-      const del = document.createElement("button");
-      del.textContent = "Delete";
-      del.onclick = function () {
-        tasks.splice(number, 1);
-        saveTasks();
-      };
-      if (task.due && !task.done) {
-  const cal = document.createElement("button");
-  cal.textContent = "Remind me";
-  cal.onclick = function () {
-    const time = new Date(task.due).toISOString().replace(/[-:]|\.\d{3}/g, "");
-    window.open("https://calendar.google.com/calendar/render?action=TEMPLATE" +
-      "&text=" + encodeURIComponent(task.text) +
-      "&dates=" + time + "/" + time);
-  };
-  info.appendChild(cal);
-}
-
-      item.append(info, check, del);
-      list.appendChild(item);
-    });
-
-    if (popups.length > 0) {
-      setTimeout(function () { alert(popups.join("\n")); }, 100);
-    }
-  }
+  let tasks = (JSON.parse(localStorage.getItem("tasks")) || [])
+    .map((t) => typeof t === "string" ? { text: t, done: false } : t);
 
   function saveTasks() {
     localStorage.setItem("tasks", JSON.stringify(tasks));
@@ -164,19 +45,73 @@
   }
 
   function addTask() {
-    const box = document.getElementById("box");
-    const due = document.getElementById("due");
-    if (box.value === "") return;
-    tasks.push({ text: box.value, due: due.value, done: false });
-    box.value = "";
-    due.value = "";
+    if ($("box").value === "") return;
+    tasks.push({ text: $("box").value, due: $("due").value, done: false });
+    $("box").value = "";
+    $("due").value = "";
     saveTasks();
   }
+  $("add").onclick = addTask;
+  $("box").onkeydown = (e) => { if (e.key === "Enter") addTask(); };
 
-  document.getElementById("box").addEventListener("keydown", function (event) {
-    if (event.key === "Enter") addTask();
-  });
+  function getStatus(task) {
+    if (task.done || !task.due) return { level: 0, text: "" };
+    const mins = Math.ceil((new Date(task.due) - new Date()) / 60000);
+    if (mins <= 0) return { level: 2, text: "Not finished on time" };
+    const d = Math.floor(mins / 1440), h = Math.floor(mins % 1440 / 60), m = mins % 60;
+    const left = d ? d + "d " + h + "h" : h ? h + "h " + m + "m" : m + "m";
+    return { level: mins <= 1440 ? 1 : 0, text: left + " left to finish" };
+  }
+
+  function make(tag, text, parent) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    parent.appendChild(el);
+    return el;
+  }
+
+  function showTasks() {
+    $("list").innerHTML = "";
+    const popups = [];
+
+    tasks.forEach((task, number) => {
+      const item = make("li", "", $("list"));
+      const info = make("div", "", item);
+      info.className = "info";
+      const words = make("span", task.text, info);
+      if (task.done) words.style.textDecoration = "line-through";
+
+      const status = getStatus(task);
+      if (task.due) {
+        make("small", "Due: " + new Date(task.due).toLocaleString("en-IN",
+          { weekday: "short", day: "numeric", month: "short", year: "numeric",
+            hour: "numeric", minute: "2-digit" }), info);
+        make("small", status.text, info).className = ["", "soon", "late"][status.level];
+      }
+      if (task.due && !task.done) {
+        make("button", "Remind me", info).onclick = () => {
+          const time = new Date(task.due).toISOString().replace(/[-:]|\.\d{3}/g, "");
+          window.open("https://calendar.google.com/calendar/render?action=TEMPLATE&text=" +
+            encodeURIComponent(task.text) + "&dates=" + time + "/" + time);
+        };
+      }
+
+      const key = task.text + task.due;
+      if (status.level > (warned[key] || 0)) {
+        popups.push(task.text + ": " + status.text);
+        warned[key] = status.level;
+      }
+
+      const check = make("input", "", item);
+      check.type = "checkbox";
+      check.checked = task.done;
+      check.onchange = () => { task.done = check.checked; saveTasks(); };
+      make("button", "Delete", item).onclick = () => { tasks.splice(number, 1); saveTasks(); };
+    });
+
+    if (popups.length) setTimeout(() => alert(popups.join("\n")), 100);
+  }
 
   showTasks();
-  setInterval(showTasks, 60000); // check again every minute
+  setInterval(showTasks, 60000);
 </script>
