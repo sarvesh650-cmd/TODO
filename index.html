@@ -41,6 +41,9 @@
 
 <script>
   let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+  tasks = tasks.map(function (t) {
+  return typeof t === "string" ? { text: t, done: false } : t;
+});
 
   function showTasks() {
     const list = document.getElementById("list");
@@ -48,7 +51,15 @@
 
     tasks.forEach(function (task, number) {
       const item = document.createElement("li");
-      item.textContent = task;
+      const words = document.createElement("span");
+words.textContent = task.text;
+words.style.cursor = "pointer";
+if (task.done) words.style.textDecoration = "line-through";
+words.onclick = function () {
+  task.done = !task.done;
+  saveTasks();
+};
+item.appendChild(words);
 
       const del = document.createElement("button");
       del.textContent = "Delete";
@@ -70,7 +81,7 @@
   function addTask() {
     const box = document.getElementById("box");
     if (box.value === "") return;
-    tasks.push(box.value);
+    tasks.push({ text: box.value, done: false });
     box.value = "";
     saveTasks();
   }
